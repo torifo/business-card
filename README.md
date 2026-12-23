@@ -220,4 +220,6 @@ E2E は preview サーバを `playwright.config.ts` の webServer 設定で自�
 
 ## License
 
-TBD(To Be Determined)
+[MIT](LICENSE) © 2026 torifo
+
+アイコン画像（`public/images/avatar.png`）、QR コード（`public/qr/`）、`card-config.json` の名前・紹介文・リンクは対象外です。自分のものに差し替えて使ってください。
