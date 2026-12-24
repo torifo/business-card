@@ -17,7 +17,7 @@ URL パラメータによる初期出し分け（Galaxy 連携）と、画面内
 
 本デジタル名刺リポジトリと、デザインソースとなるポートフォリオサイトは **別リポジトリ・別デプロイ** とする。
 
-- **ポートフォリオ（デザインソース）**: `portorifo.riumu.net` で公開中の別リポジトリ（`/Users/akito-shoji/dev/web/portfolio-astro` ローカル）。Astro 5 + Tailwind 4 + React 19 で構築
+- **ポートフォリオ（デザインソース）**: `portorifo.riumu.net` で公開中の別リポジトリ（ローカルの `portfolio-astro`）。Astro 5 + Tailwind 4 + React 19 で構築
 - **本リポジトリ（デジタル名刺）**: 名刺ページ単体として独立してビルド・デプロイされる
 
 #### ポートフォリオ側のテーマシステム実態（観測事実：ソース + 本番デプロイ済 CSS）
