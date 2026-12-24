@@ -46,8 +46,8 @@
           "id": "platform",
           "label": "Platform",
           "leaves": [
-            { "id": "web", "label": "Web App" },
-            { "id": "mobile", "label": "Mobile" },
+            { "id": "web", "label": "Web App", "aliases": ["astro", "nextjs", "typescript"] },
+            { "id": "mobile", "label": "Mobile", "aliases": ["flutter", "dart"] },
             { "id": "desktop", "label": "Desktop" }
           ]
         }
@@ -62,14 +62,14 @@
           "label": "Tool",
           "leaves": [
             { "id": "tool", "label": "Dev Tool" },
-            { "id": "ai", "label": "AI / LLM" }
+            { "id": "ai", "label": "AI / LLM", "aliases": ["python"] }
           ]
         },
         {
           "id": "backend-sub",
           "label": "Backend",
           "leaves": [
-            { "id": "backend", "label": "Backend" }
+            { "id": "backend", "label": "Backend", "aliases": ["go", "docker", "gcp", "adtech"] }
           ]
         }
       ]

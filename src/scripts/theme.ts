@@ -3,7 +3,8 @@
  * body.light-mode <-> body.night-mode を入れ替える (Task 6.2 / FR-010)。
  *
  * 初期適用は theme-init.inline.ts が担当する。この module は import
- * された時点で setInterval を仕掛けるだけで、即時実行はしない。
+ * された時点で setInterval を仕掛け、ブラウザの枠の色 (theme-color) を
+ * 今のテーマに合わせるだけで、テーマの判定は即時実行しない。
  * 手動切替 UI は持たない (FR-010 Auto オンリー)。
  */
 
@@ -46,6 +47,14 @@ function reevaluate(): void {
   if (document.body.classList.contains(next)) return;
   document.body.classList.remove(prev);
   document.body.classList.add(next);
+  syncThemeColor();
+}
+
+/** スマホのブラウザの枠の色を、今のテーマの地の色 (tokens.css) にそろえる */
+function syncThemeColor(): void {
+  document
+    .querySelector('meta[name="theme-color"]')
+    ?.setAttribute("content", getComputedStyle(document.body).getPropertyValue("--color-bg").trim());
 }
 
 function formatDateKey(d: Date, tz: string): string {
@@ -57,4 +66,5 @@ function formatDateKey(d: Date, tz: string): string {
   }).format(d);
 }
 
+syncThemeColor();
 setInterval(reevaluate, REEVAL_MS);

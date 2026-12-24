@@ -6,7 +6,8 @@
  * - リポジトリカードのグリッド
  *
  * カテゴリ以降の <select> はマークアップを空で出し、Wave 6 (card-filter.ts)
- * が DOMContentLoaded 後に動的に option を populate する。data-* 属性で
+ * が DOMContentLoaded 後に動的に option を populate する。先頭の「すべて」は
+ * lang.ts が言語に合わせて書き換える。data-* 属性で
  * hierarchy / repo のメタデータを保持し、フィルタリングは
  * .repo-card.is-hidden の付替のみで実現する (NFR Offline)。
  */
@@ -21,15 +22,24 @@ interface Props {
 const { hierarchy, repos } = Astro.props;
 ---
 
-<section class="card-back" aria-label="リポジトリ実績">
-  <form class="card-back__filters" aria-label="リポジトリフィルタ">
+<section class="card-back">
+  <h2 class="visually-hidden">
+    <span class="i18n-ja">作品</span>
+    <span class="i18n-en">Works</span>
+  </h2>
+  <form
+    class="card-back__filters"
+    aria-label="作品をしぼり込む"
+    data-label-en="Filter works"
+    autocomplete="off"
+  >
     <label class="card-back__filter">
       <span class="card-back__filter-label">
         <span class="i18n-ja">カテゴリ</span>
         <span class="i18n-en">Category</span>
       </span>
       <select id="filter-category" class="card-back__select" data-filter-level="category">
-        <option value="">All</option>
+        <option value="">すべて</option>
         {hierarchy.map((node) => <option value={node.id}>{node.label}</option>)}
       </select>
     </label>
@@ -45,7 +55,7 @@ const { hierarchy, repos } = Astro.props;
         data-filter-level="subcategory"
         disabled
       >
-        <option value="">All</option>
+        <option value="">すべて</option>
       </select>
     </label>
 
@@ -60,7 +70,7 @@ const { hierarchy, repos } = Astro.props;
         data-filter-level="tag"
         disabled
       >
-        <option value="">All</option>
+        <option value="">すべて</option>
       </select>
     </label>
   </form>
@@ -81,12 +91,12 @@ const { hierarchy, repos } = Astro.props;
           ))}
         </ul>
         <p
-          class="card-back__empty card-back__empty--filter"
+          class="card-back__empty"
           id="filter-empty-state"
           hidden
         >
-          <span class="i18n-ja">該当する作品がありません</span>
-          <span class="i18n-en">No matching works</span>
+          <span class="i18n-ja">該当する作品がありません。カテゴリを「すべて」に戻すと、全部の作品が出ます。</span>
+          <span class="i18n-en">No matching works. Set Category back to All to see everything.</span>
         </p>
       </>
     )
@@ -95,11 +105,11 @@ const { hierarchy, repos } = Astro.props;
 
 <style>
   .card-back {
-    display: flex;
-    flex-direction: column;
     /* 縦パディングを廃して子要素 (filters / grid) が個別に持つことで、
        sticky filter が裏面の上端まで詰めて貼り付くようにする */
     padding: 0;
+    /* キーボードで選んだリンクが、上に貼り付いたフィルタの裏に隠れないようにする */
+    scroll-padding-top: 6rem;
   }
 
   .card-back__filters {
@@ -110,10 +120,8 @@ const { hierarchy, repos } = Astro.props;
     /* 常時 横並び (3 連 select)。狭い画面でもフィルタ枠が肥大化しないよう
        縦積み breakpoint は廃止し、内部要素を flex shrink で詰める */
     display: flex;
-    flex-direction: row;
-    align-items: stretch;
-    gap: 0.35rem;
-    padding: 0.4rem 0.6rem;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem 0.625rem;
     /* card-face と同じ色で不透明にして、下に流れた repo card が透けないようにする */
     background: var(--color-bg);
     box-shadow: 0 1px 0 var(--color-border), 0 4px 12px rgba(0, 0, 0, 0.15);
@@ -126,13 +134,12 @@ const { hierarchy, repos } = Astro.props;
     min-width: 0; /* flex item の text-overflow を効かせる */
     display: flex;
     flex-direction: column;
-    gap: 0.1rem;
+    gap: 0.125rem;
   }
 
   .card-back__filter-label {
-    font-size: 0.6rem;
+    font-size: 0.75rem;
     color: var(--color-text-muted);
-    letter-spacing: 0.04em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -140,44 +147,42 @@ const { hierarchy, repos } = Astro.props;
 
   .card-back__select {
     width: 100%;
-    padding: 0.3rem 0.45rem;
+    height: var(--tap);
+    padding: 0 0.5rem;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
     color: var(--color-text);
-    font-size: 0.78rem;
+    font-size: 0.875rem;
     cursor: pointer;
     transition: border-color 0.2s ease;
     /* select の固定 min-width をリセットしてカード幅で 3 連入るようにする */
     min-width: 0;
   }
 
-  .card-back__select:focus-visible {
-    outline: none;
+  .card-back__select:hover:enabled {
     border-color: var(--color-accent);
   }
 
   .card-back__select:disabled {
-    opacity: 0.5;
+    opacity: 0.6;
     cursor: not-allowed;
   }
 
   .card-back__empty {
     color: var(--color-text-muted);
     text-align: center;
+    text-wrap: balance;
     padding: 2rem 1rem;
-  }
-
-  .card-back__empty--filter {
-    font-size: 0.9rem;
   }
 
   .card-back__grid {
     list-style: none;
     margin: 0;
-    padding: 0.75rem 1rem 1.25rem;
+    padding: 0.75rem 0.75rem 1.25rem;
     display: grid;
-    grid-template-columns: 1fr;
+    /* スマホは 1 列、広い名刺・全画面では入るだけ横に並べる */
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
     gap: 0.75rem;
   }
 
@@ -192,15 +197,5 @@ const { hierarchy, repos } = Astro.props;
   :global(.repo-card.is-hidden) {
     opacity: 0;
     pointer-events: none;
-  }
-
-  @media (min-width: 420px) {
-    .card-back__filters {
-      flex-direction: row;
-      gap: 0.5rem;
-    }
-    .card-back__filter {
-      flex: 1;
-    }
   }
 </style>

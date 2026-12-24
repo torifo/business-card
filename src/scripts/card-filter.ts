@@ -5,10 +5,12 @@
  *   裏面起動 + 該当 tag でフィルタリング、マッチしなければ裏面 + All フォールバック
  * - ?target= 適用後は history.replaceState で URL を `/` に書き換える (FR-005)
  * - 3 段ドロップダウン (Category / Subcategory / Tag) は変更イベントで下位を
- *   動的に再構築し、Tag が選ばれたら .repo-card に .is-hidden を付替える
+ *   動的に再構築し、選ばれている段まで (カテゴリだけでも) で .repo-card に
+ *   .is-hidden を付替える
  * - 表示制御は完全に DOM クラスの付替のみ (NFR Offline)
  */
 import { flipTo } from "./card-flip";
+import { allLabel } from "./lang";
 
 interface Leaf {
   id: string;
@@ -83,6 +85,16 @@ function init(data: Embedded): void {
 
   const avail = buildAvailability(data.hierarchy, data.repos);
 
+  /** 3 つの選択欄の今の値に当てはまる leaf id で絞り込む。どれも選ばれていなければ全部見せる */
+  const refresh = (): void => {
+    const cat = data.hierarchy.find((c) => c.id === categorySelect.value);
+    const leaves = cat?.children
+      .filter((s) => !subcategorySelect.value || s.id === subcategorySelect.value)
+      .flatMap((s) => s.leaves.map((l) => l.id))
+      .filter((id) => !tagSelect.value || id === tagSelect.value);
+    applyFilter(leaves ?? null);
+  };
+
   // Category dropdown を availability で再構築 (静的 HTML 側は全件入っている)
   populateCategories(categorySelect, data.hierarchy, avail);
 
@@ -99,15 +111,11 @@ function init(data: Embedded): void {
       selectValue(subcategorySelect, resolved.subcategory.id);
       populateTags(tagSelect, resolved.subcategory, avail);
       selectValue(tagSelect, resolved.leaf.id);
-      applyFilter(resolved.leaf.id);
-    } else {
-      applyFilter(null);
     }
     flipTo("back");
     history.replaceState(null, "", "/");
-  } else {
-    applyFilter(null);
   }
+  refresh();
 
   // 2. dropdown 連動 (FR-006)
   categorySelect.addEventListener("change", () => {
@@ -119,7 +127,7 @@ function init(data: Embedded): void {
       resetSelect(subcategorySelect);
     }
     resetSelect(tagSelect);
-    applyFilter(null);
+    refresh();
   });
 
   subcategorySelect.addEventListener("change", () => {
@@ -132,13 +140,10 @@ function init(data: Embedded): void {
     } else {
       resetSelect(tagSelect);
     }
-    applyFilter(null);
+    refresh();
   });
 
-  tagSelect.addEventListener("change", () => {
-    const tagId = tagSelect.value;
-    applyFilter(tagId || null);
-  });
+  tagSelect.addEventListener("change", refresh);
 }
 
 function resolveTarget(
@@ -157,16 +162,16 @@ function resolveTarget(
   return null;
 }
 
-function applyFilter(leafId: string | null): void {
+function applyFilter(leafIds: string[] | null): void {
   const cards = document.querySelectorAll<HTMLElement>(".repo-card");
   let visible = 0;
   for (const card of cards) {
     let show: boolean;
-    if (leafId === null) {
+    if (leafIds === null) {
       show = true;
     } else {
       const tags = (card.dataset.tags ?? "").split(",").filter(Boolean);
-      show = tags.includes(leafId);
+      show = tags.some((t) => leafIds.includes(t));
     }
     card.classList.toggle("is-hidden", !show);
     if (show) visible += 1;
@@ -180,6 +185,8 @@ function applyFilter(leafId: string | null): void {
       emptyEl.setAttribute("hidden", "");
     }
   }
+  // 流したあとに絞っても、当てはまる最初の作品から見せる
+  document.querySelector(".card-back")?.scrollTo(0, 0);
 }
 
 function populateCategories(
@@ -188,7 +195,7 @@ function populateCategories(
   avail: Availability,
 ): void {
   select.innerHTML = "";
-  appendOption(select, "", "All");
+  appendOption(select, "", allLabel());
   for (const cat of hierarchy) {
     if (avail.categories.has(cat.id)) {
       appendOption(select, cat.id, cat.label);
@@ -203,7 +210,7 @@ function populateSubcategories(
 ): void {
   const availSubs = avail.subcategoriesByCategory.get(category.id);
   select.innerHTML = "";
-  appendOption(select, "", "All");
+  appendOption(select, "", allLabel());
   for (const sub of category.children) {
     if (!availSubs || availSubs.has(sub.id)) {
       appendOption(select, sub.id, sub.label);
@@ -218,7 +225,7 @@ function populateTags(
   avail: Availability,
 ): void {
   select.innerHTML = "";
-  appendOption(select, "", "All");
+  appendOption(select, "", allLabel());
   for (const leaf of subcategory.leaves) {
     if (avail.leaves.has(leaf.id)) {
       appendOption(select, leaf.id, leaf.label);
@@ -229,7 +236,7 @@ function populateTags(
 
 function resetSelect(select: HTMLSelectElement): void {
   select.innerHTML = "";
-  appendOption(select, "", "All");
+  appendOption(select, "", allLabel());
   select.disabled = true;
 }
 

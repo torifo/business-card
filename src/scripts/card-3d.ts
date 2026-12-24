@@ -9,15 +9,15 @@
  * - snap 前に nearestEquivalent で累積回転を ±180° 内に正規化し、
  *   CSS transition の巻き戻し距離を最小化する
  * - select / a / button / [data-face] / [data-no-drag] 上では drag を開始しない
- * - prefers-reduced-motion: reduce ならドラッグも慣性も完全に無効化
+ * - 裏面の縦の指は一覧のスクロールに譲る (card.css の touch-action と対)
+ * - prefers-reduced-motion: reduce なら回転も慣性も無効化し、double-tap だけ残す
  */
 import { setRotation, flipTo } from "./card-flip";
 
 const card = document.getElementById("card");
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-if (card && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  initFreeRotation(card);
-}
+if (card) initFreeRotation(card);
 
 interface DragState {
   active: boolean;
@@ -72,6 +72,8 @@ function initFreeRotation(card: HTMLElement): void {
   const FRICTION = 0.94;
   const FLING_MIN_SPEED = 1.5;
   const MOMENTUM_END_SPEED = 0.15;
+  /** これより長く止めてから離したら、勢いはもう無いとみなす (ms) */
+  const HOLD_MS = 100;
 
   let lastTapTime = Number.NEGATIVE_INFINITY;
 
@@ -84,8 +86,9 @@ function initFreeRotation(card: HTMLElement): void {
     state.active = true;
     state.startX = e.clientX;
     state.startY = e.clientY;
-    state.baseRotX = state.curRotX;
-    state.baseRotY = state.curRotY;
+    // タブや ?target= でも裏返るので、角度は自分で覚えず、今の値を読んで始める
+    state.baseRotX = state.curRotX = currentRotation(card, "--rot-x");
+    state.baseRotY = state.curRotY = currentRotation(card, "--rot-y");
     state.pointerId = e.pointerId;
     state.lastMoveTime = performance.now();
     state.lastMoveX = e.clientX;
@@ -93,14 +96,27 @@ function initFreeRotation(card: HTMLElement): void {
     state.velocityX = 0;
     state.velocityY = 0;
     state.sensX = card.classList.contains("is-flipped") ? SENS_X * BACK_X_FACTOR : SENS_X;
-    card.classList.add("is-dragging");
+    if (!reducedMotion.matches) card.classList.add("is-dragging");
     card.setPointerCapture(e.pointerId);
   });
 
   card.addEventListener("pointermove", (e) => {
-    if (!state.active || e.pointerId !== state.pointerId) return;
+    if (!state.active || e.pointerId !== state.pointerId || reducedMotion.matches) return;
+    // 右クリックのメニューなどで pointerup が届かなかったとき、ボタンを離したあとも付いて回らないようにする
+    if (e.buttons === 0) {
+      settle();
+      return;
+    }
     const dx = e.clientX - state.startX;
     const dy = e.clientY - state.startY;
+    // 一覧を流そうとしている指でカードを傾けない (まもなくブラウザが引き取り pointercancel が来る)
+    if (
+      e.pointerType !== "mouse" &&
+      Math.abs(dy) >= Math.abs(dx) &&
+      card.classList.contains("is-flipped")
+    ) {
+      return;
+    }
     // X / Y どちらもクランプ無し: 累積で何回転でも可能
     state.curRotY = state.baseRotY + dx * SENS_Y;
     state.curRotX = state.baseRotX - dy * state.sensX;
@@ -129,15 +145,13 @@ function initFreeRotation(card: HTMLElement): void {
     }
     const dx = e.clientX - state.startX;
     const dy = e.clientY - state.startY;
+    const now = performance.now();
 
     if (Math.hypot(dx, dy) < TAP_SLOP) {
-      card.classList.remove("is-dragging");
-      const now = performance.now();
+      // 回っている途中を押して止めたときも、半端な角度で固まらないよう近い面へ戻す
+      finishWithSnap();
       if (now - lastTapTime < DOUBLE_TAP_MS) {
-        const targetFace = card.classList.contains("is-flipped") ? "front" : "back";
-        state.curRotX = 0;
-        state.curRotY = targetFace === "back" ? 180 : 0;
-        flipTo(targetFace);
+        flipTo(card.classList.contains("is-flipped") ? "front" : "back");
         lastTapTime = Number.NEGATIVE_INFINITY;
       } else {
         lastTapTime = now;
@@ -145,7 +159,8 @@ function initFreeRotation(card: HTMLElement): void {
       return;
     }
 
-    const speed = Math.hypot(state.velocityX, state.velocityY);
+    const held = now - state.lastMoveTime > HOLD_MS;
+    const speed = held ? 0 : Math.hypot(state.velocityX, state.velocityY);
     lastTapTime = Number.NEGATIVE_INFINITY;
     if (speed >= FLING_MIN_SPEED) {
       runMomentum();
@@ -154,8 +169,17 @@ function initFreeRotation(card: HTMLElement): void {
     }
   };
 
+  /** 勢いを付けずにドラッグを終え、見えている面へ戻す */
+  function settle(): void {
+    state.active = false;
+    finishWithSnap();
+  }
+
   card.addEventListener("pointerup", release);
-  card.addEventListener("pointercancel", release);
+  // ブラウザが指をスクロールや拡大に引き取った。座標は 0 で届くので読まない
+  card.addEventListener("pointercancel", (e) => {
+    if (state.active && e.pointerId === state.pointerId) settle();
+  });
 
   function runMomentum(): void {
     let vx = state.velocityX;
@@ -198,10 +222,13 @@ function initFreeRotation(card: HTMLElement): void {
     setRotation(card, state.curRotX, state.curRotY);
 
     card.classList.remove("is-dragging");
-    state.curRotX = 0;
-    state.curRotY = targetY;
     flipTo(isBack ? "back" : "front");
   }
+}
+
+/** setRotation が書いた今の角度 (deg)。まだ一度も回していなければ 0 */
+function currentRotation(card: HTMLElement, axis: "--rot-x" | "--rot-y"): number {
+  return parseFloat(card.style.getPropertyValue(axis)) || 0;
 }
 
 /** front normal の Z 成分が負なら back が見えている (cos(X) * cos(Y) < 0) */

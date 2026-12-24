@@ -132,3 +132,5 @@ GitHub API  ──topics[]──▶  fetchRepos.ts  ──GitHubRepo.topics─�
 - Language-based filtering (removed by design)
 - Multi-tag repos appearing in multiple filter results simultaneously (already supported by existing card-filter.ts)
 - `generate-qrs.ts` changes (still generates per-leaf QRs from hierarchy — will adapt automatically)
+
+Updated 2026-12-24: QR images already printed for the previous hierarchy still carry its leaf ids. Those ids are now listed as `aliases` of the closest new leaf in `card-config.json`, so every image in `public/qr/` keeps opening a filtered list.

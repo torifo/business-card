@@ -3,6 +3,7 @@
  * 名刺の表面 (FR-001)。
  * 物理名刺の比率 (91:55 ≒ 1.65:1) を意識した横長レイアウト。
  * 左に円形アバター、右に氏名・肩書・tagline・SNS / 連絡先リンクを縦並びで配置する。
+ * スマホ幅の小さな名刺では、リンクを左下の 1 行に下ろし、文字と QR を大きく取る。
  *
  * Profile は props 経由で受け取り、コンポーネント内でのハードコード値は持たない。
  * インタラクションは Wave 6 (card-flip.ts) で配線する。
@@ -17,7 +18,7 @@ interface Props {
 const { profile, qrSvg } = Astro.props;
 
 const LINK_LABEL: Record<ProfileLink["type"], string> = {
-  github: "GH",
+  github: "GitHub",
   x: "X",
   qiita: "Qiita",
   linkedin: "in",
@@ -26,17 +27,16 @@ const LINK_LABEL: Record<ProfileLink["type"], string> = {
 };
 ---
 
-<section class="card-front" aria-label="プロフィール表面">
-  <div class="card-front__avatar-col">
-    <img
-      class="card-front__avatar"
-      src={profile.avatarUrl}
-      alt={`${profile.name} のアバター`}
-      width="180"
-      height="180"
-      decoding="async"
-    />
-  </div>
+<section class="card-front">
+  <img
+    class="card-front__avatar"
+    src={profile.avatarUrl}
+    alt={`${profile.name} のアバター`}
+    width="180"
+    height="180"
+    decoding="async"
+    draggable="false"
+  />
 
   <div class="card-front__info-col">
     <div class="card-front__names">
@@ -46,55 +46,55 @@ const LINK_LABEL: Record<ProfileLink["type"], string> = {
 
     <p class="card-front__title">{profile.title}</p>
     <p class="card-front__tagline">{profile.tagline}</p>
-
-    <ul class="card-front__links" aria-label="SNS / 連絡先">
-      {
-        profile.links.map((link) => {
-          const isIconLink = link.type === "github" || link.type === "email";
-          const isEmail = link.type === "email";
-          // email URL に mailto: が無ければ自動付与し、メーラーで開けるようにする
-          const href = isEmail && !/^mailto:/i.test(link.url)
-            ? `mailto:${link.url}`
-            : link.url;
-          return (
-            <li>
-              <a
-                class:list={["card-front__link", isIconLink && "card-front__link--icon"]}
-                href={href}
-                target={isEmail ? undefined : "_blank"}
-                rel={isEmail ? undefined : "noopener noreferrer"}
-                aria-label={`${LINK_LABEL[link.type]}: ${link.url}`}
-              >
-                {link.type === "github" && (
-                  <svg
-                    class="card-front__icon"
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
-                  </svg>
-                )}
-                {isEmail && (
-                  <svg
-                    class="card-front__icon"
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 24 24"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z" />
-                  </svg>
-                )}
-                {!isIconLink && LINK_LABEL[link.type]}
-              </a>
-            </li>
-          );
-        })
-      }
-    </ul>
   </div>
+
+  <ul class="card-front__links" aria-label="SNS / 連絡先" data-label-en="Links">
+    {
+      profile.links.map((link) => {
+        const isIconLink = link.type === "github" || link.type === "email";
+        const isEmail = link.type === "email";
+        // email URL に mailto: が無ければ自動付与し、メーラーで開けるようにする
+        const href = isEmail && !/^mailto:/i.test(link.url)
+          ? `mailto:${link.url}`
+          : link.url;
+        return (
+          <li>
+            <a
+              class:list={["card-front__link", isIconLink && "card-front__link--icon"]}
+              href={href}
+              target={isEmail ? undefined : "_blank"}
+              rel={isEmail ? undefined : "noopener noreferrer"}
+              aria-label={`${LINK_LABEL[link.type]}: ${link.url}`}
+            >
+              {link.type === "github" && (
+                <svg
+                  class="card-front__icon"
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
+                </svg>
+              )}
+              {isEmail && (
+                <svg
+                  class="card-front__icon"
+                  xmlns="http://www.w3.org/2000/svg"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z" />
+                </svg>
+              )}
+              {!isIconLink && LINK_LABEL[link.type]}
+            </a>
+          </li>
+        );
+      })
+    }
+  </ul>
 
   <div class="card-front__qr" set:html={qrSvg} aria-hidden="true" />
 </section>
@@ -108,25 +108,22 @@ const LINK_LABEL: Record<ProfileLink["type"], string> = {
   .card-front {
     height: 100%;
     display: grid;
-    /* アバター列を細めて文字列に幅を譲る (38% → 33%) */
-    grid-template-columns: minmax(0, 33%) minmax(0, 1fr);
-    grid-template-rows: 1fr;
-    gap: 5cqi;
-    padding: 4cqi;
+    /* 上下の余りを 1fr で同じだけ取り、中身を縦の真ん中に置く */
+    grid-template:
+      ".      .    " 1fr
+      "avatar info " auto
+      "avatar links" auto
+      ".      .    " 1fr / minmax(0, 33%) minmax(0, 1fr);
+    column-gap: 5cqi;
     align-items: center;
+    padding: 4cqi;
     box-sizing: border-box;
     position: relative;
   }
 
-  .card-front__avatar-col {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
   .card-front__avatar {
+    grid-area: avatar;
     width: 100%;
-    max-width: 33cqi;
     aspect-ratio: 1 / 1;
     height: auto;
     border-radius: 50%;
@@ -136,6 +133,7 @@ const LINK_LABEL: Record<ProfileLink["type"], string> = {
   }
 
   .card-front__info-col {
+    grid-area: info;
     display: flex;
     flex-direction: column;
     gap: 2.8cqi;
@@ -148,9 +146,6 @@ const LINK_LABEL: Record<ProfileLink["type"], string> = {
     gap: 0.6cqi;
   }
 
-  /* フォントサイズを全体的に bump up: name-jp 5→6.8, name-en 2.8→3.6,
-     title 3.2→4, tagline 2.6→3.3。card 幅 358px の場合 name-jp は
-     17.9px → 24.3px と一回り大きくなる。 */
   .card-front__name-jp {
     font-size: 6.8cqi;
     font-weight: 700;
@@ -188,33 +183,31 @@ const LINK_LABEL: Record<ProfileLink["type"], string> = {
   }
 
   .card-front__links {
+    grid-area: links;
     list-style: none;
     padding: 0;
-    margin: 1.5cqi 0 0;
+    margin: 4.3cqi 0 0;
     display: flex;
     gap: 2cqi;
-    flex-wrap: wrap;
   }
 
   .card-front__link {
-    display: inline-flex;
+    display: flex;
     align-items: center;
     justify-content: center;
-    min-width: 8.5cqi;
-    height: 8.5cqi;
+    min-width: max(var(--tap), 8.5cqi);
+    height: max(var(--tap), 8.5cqi);
     padding: 0 2.5cqi;
     border-radius: var(--radius-md);
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     color: var(--color-text);
     text-decoration: none;
-    font-size: 3.4cqi;
+    font-size: max(0.9375rem, 3.4cqi);
     font-weight: 600;
-    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
   }
 
-  .card-front__link:hover,
-  .card-front__link:focus-visible {
+  .card-front__link:hover {
     background: var(--color-accent);
     border-color: var(--color-accent);
     color: var(--color-bg);
@@ -223,33 +216,74 @@ const LINK_LABEL: Record<ProfileLink["type"], string> = {
   /* アイコン用のリンクは正方形にしてラベル分のパディングを除く */
   .card-front__link--icon {
     padding: 0;
-    width: 8.5cqi;
   }
 
   .card-front__icon {
-    width: 5cqi;
-    height: 5cqi;
+    width: max(1.5rem, 5cqi);
+    height: max(1.5rem, 5cqi);
     display: block;
   }
 
   .card-front__qr {
-    grid-column: 1 / -1;
-    grid-row: 1 / -1;
     position: absolute;
-    bottom: 2.5cqi;
-    right: 2.5cqi;
-    width: 13cqi;
-    height: 13cqi;
+    bottom: 3.5cqi;
+    right: 3.5cqi;
+    width: 17cqi;
+    height: 17cqi;
     /* white required for QR scanner contrast — intentionally not themed */
     background: white;
     border-radius: 1.5cqi;
-    padding: 1cqi;
+    /* SVG 側の余白 (1 マス) と合わせて、読み取りに要る 4 マス分の白を確保する */
+    padding: 1.4cqi;
     box-sizing: border-box;
   }
 
-  .card-front__qr svg {
+  .card-front__qr :global(svg) {
     width: 100%;
     height: 100%;
     display: block;
+  }
+
+  /*
+   * スマホ幅の小さな名刺。上に顔と名前、下の左にリンク、下の右に QR。
+   * QR は名前の列に掛からない大きさで、離れたスマホからも読めるようにする。
+   */
+  @container (max-width: 32.5rem) {
+    .card-front {
+      grid-template:
+        "avatar info " auto
+        "links  links" 1fr / 22cqi minmax(0, 1fr);
+      column-gap: 4cqi;
+    }
+    .card-front__info-col {
+      gap: 1.2cqi;
+    }
+    .card-front__names {
+      gap: 0.2cqi;
+    }
+    .card-front__name-jp {
+      font-size: 7.4cqi;
+    }
+    .card-front__name-en {
+      font-size: max(0.75rem, 4.8cqi);
+    }
+    .card-front__title,
+    .card-front__tagline {
+      font-size: max(0.75rem, 4.6cqi);
+      line-height: 1.35;
+    }
+    .card-front__links {
+      align-self: end;
+      gap: 0.5rem;
+      margin: 0;
+    }
+    .card-front__qr {
+      bottom: 4cqi;
+      right: 4cqi;
+      width: 22cqi;
+      height: 22cqi;
+      padding: 1.8cqi;
+      border-radius: 2cqi;
+    }
   }
 </style>

@@ -6,9 +6,9 @@
  * - 初期 active は initialFace prop (default "front")。FR-004 の URL パラメータ
  *   解釈は Wave 6 (card-filter.ts) で行い、必要に応じて aria-selected と
  *   .card.is-flipped を後付けする
- * - sticky top でスクロール中も常時アクセス可能
+ * - 選んだ印 (.tab-switcher__leaf) は、名刺と一緒にページのようにめくれて隣へ移る
  *
- * クリック挙動 (フリップ発火) は Wave 6 (card-flip.ts) で配線する。
+ * クリックと矢印キーの挙動 (フリップ発火) は Wave 6 (card-flip.ts) で配線する。
  */
 interface Props {
   initialFace?: "front" | "back";
@@ -17,21 +17,24 @@ interface Props {
 const { initialFace = "front" } = Astro.props;
 ---
 
-<div class="tab-switcher" role="tablist" aria-label="名刺の面切替">
+<div class="tab-switcher" role="tablist" aria-label="名刺の面" data-label-en="Card sides">
+  <span class="tab-switcher__leaf" aria-hidden="true"></span>
   <button
     type="button"
     role="tab"
+    id="tab-front"
     data-face="front"
     aria-selected={initialFace === "front" ? "true" : "false"}
     aria-controls="card-face-front"
     class:list={["tab-switcher__btn", initialFace === "front" && "is-active"]}
   >
-    <span class="i18n-ja">表紙</span>
+    <span class="i18n-ja">表面</span>
     <span class="i18n-en">Front</span>
   </button>
   <button
     type="button"
     role="tab"
+    id="tab-back"
     data-face="back"
     aria-selected={initialFace === "back" ? "true" : "false"}
     aria-controls="card-face-back"
@@ -44,40 +47,52 @@ const { initialFace = "front" } = Astro.props;
 
 <style>
   .tab-switcher {
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    display: inline-flex;
-    gap: 0.25rem;
-    padding: 0.25rem;
-    margin: 0.5rem auto;
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
     background: var(--color-surface);
-    border: 1px solid var(--color-border);
+    /* 枠は内側の影で描き、隣のボタンと高さをそろえる */
+    box-shadow: inset 0 0 0 1px var(--color-border);
     border-radius: 999px;
-    backdrop-filter: blur(8px);
+    perspective: 260px;
+  }
+
+  /* 左のタブの上に重ねた 1 枚。真ん中 (右端) をとじ目にしてめくると、右のタブにぴったり重なる */
+  .tab-switcher__leaf {
+    position: absolute;
+    inset: 0.25rem 50% 0.25rem 0.25rem;
+    border-radius: 999px;
+    background: var(--color-accent);
+    transform-origin: 100% 50%;
+    transition: transform 350ms cubic-bezier(0.45, 0.05, 0.25, 1);
+  }
+
+  .tab-switcher:has([data-face="back"].is-active) .tab-switcher__leaf {
+    transform: rotateY(180deg);
   }
 
   .tab-switcher__btn {
-    appearance: none;
-    background: transparent;
-    border: 0;
-    padding: 0.4rem 1.25rem;
+    position: relative;
+    height: var(--tap);
+    padding: 0 1.125rem;
     border-radius: 999px;
     color: var(--color-text-muted);
-    font-size: 0.85rem;
+    font-size: 0.9375rem;
     font-weight: 600;
     cursor: pointer;
-    transition: background 0.2s ease, color 0.2s ease;
   }
 
-  .tab-switcher__btn:hover,
-  .tab-switcher__btn:focus-visible {
+  .tab-switcher__btn:hover {
     color: var(--color-text);
-    outline: none;
   }
 
   .tab-switcher__btn.is-active {
-    background: var(--color-accent);
     color: var(--color-bg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tab-switcher__leaf {
+      transition: none;
+    }
   }
 </style>

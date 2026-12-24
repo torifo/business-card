@@ -3,9 +3,9 @@
  *
  * - Fullscreen API 対応ブラウザでは card-stage を requestFullscreen で
  *   ブラウザ chrome ごと隠した本物の全画面にする
- * - 非対応 (古い iOS Safari 等) では .is-fullscreen クラスを付けて
- *   CSS のみで viewport いっぱいの "見た目だけ全画面" にフォールバック
- * - ESC キーで Fullscreen API が解除されたら .is-fullscreen も外す
+ * - 非対応 (iPhone の Safari 等) や、ブラウザに断られたときは .is-fullscreen
+ *   クラスを付けて、CSS のみで viewport いっぱいの "見た目だけ全画面" にする
+ * - ESC キーで解除されたときも含めて、今の状態をボタンの aria-pressed に写す
  */
 const button = document.querySelector<HTMLButtonElement>(
   "[data-fullscreen-toggle]",
@@ -13,29 +13,27 @@ const button = document.querySelector<HTMLButtonElement>(
 const stage = document.querySelector<HTMLElement>(".card-stage");
 
 if (button && stage) {
-  const supportsFullscreenApi = typeof stage.requestFullscreen === "function";
+  const syncButton = () => {
+    const on =
+      document.fullscreenElement === stage ||
+      stage.classList.contains("is-fullscreen");
+    button.setAttribute("aria-pressed", String(on));
+  };
 
   button.addEventListener("click", async () => {
-    try {
-      if (supportsFullscreenApi) {
-        if (document.fullscreenElement) {
-          await document.exitFullscreen();
-        } else {
-          await stage.requestFullscreen();
-        }
-      } else {
-        // フォールバック: CSS クラスのみで全画面風に
-        stage.classList.toggle("is-fullscreen");
+    if (document.fullscreenElement) {
+      await document.exitFullscreen();
+    } else if (stage.classList.contains("is-fullscreen")) {
+      stage.classList.remove("is-fullscreen");
+    } else {
+      try {
+        await stage.requestFullscreen();
+      } catch {
+        stage.classList.add("is-fullscreen");
       }
-    } catch (e) {
-      console.warn("[fullscreen] toggle failed:", e);
     }
+    syncButton();
   });
 
-  // Fullscreen API 経由で ESC 等で解除された場合は .is-fullscreen も整える
-  document.addEventListener("fullscreenchange", () => {
-    if (!document.fullscreenElement) {
-      stage.classList.remove("is-fullscreen");
-    }
-  });
+  document.addEventListener("fullscreenchange", syncButton);
 }

@@ -2,7 +2,7 @@
 
 本リポジトリは「庄司彬人のデジタル名刺」を主目標とするが、構造を他者のポートフォリオサイトでも再利用できるよう設計されている。本ドキュメントは、その移植手順をまとめた **副次目標** のガイドである。
 
-> **Note:** Astro 5 + Tailwind 4 環境を前提に書いているが、CSS / JS の各ファイルは他フレームワーク (Next.js / Nuxt / SvelteKit 等) でも独立して動作するよう疎結合に保ってある。フレームワーク依存はビルド時統合 (`src/pages/index.astro` の frontmatter) に限られる。
+> **Note:** Astro 7 + Tailwind 4 環境を前提に書いているが、CSS / JS の各ファイルは他フレームワーク (Next.js / Nuxt / SvelteKit 等) でも独立して動作するよう疎結合に保ってある。フレームワーク依存はビルド時統合 (`src/pages/index.astro` の frontmatter) に限られる。
 
 ---
 
@@ -33,6 +33,7 @@ src/scripts/theme-init.inline.ts  初期テーマ即時適用 (FOUC 抑止)
 src/scripts/theme.ts             10 分タイマーで再判定
 src/scripts/card-flip.ts         表/裏フリップ制御
 src/scripts/card-filter.ts       URL param + ドロップダウン制御
+src/scripts/lang.ts              言語切替 (card-filter.ts が「すべて」の表示名に使う)
 src/styles/tokens.css            セマンティック CSS 変数定義
 src/styles/card.css              カードレイアウト + 3D フリップ CSS
 src/components/CardFront.astro   表面 (横長レイアウト)
@@ -62,6 +63,7 @@ card-config.json                 コンテンツ設定 (リポジトリ root)
 | `--color-surface` | カード/glass 背景 (半透明可) |
 | `--color-border` | カード/コントロールのボーダー |
 | `--transition-theme` | テーマ切替時のトランジション (推奨: `background 0.5s ease, color 0.3s ease`) |
+| `--tap` | ボタン・リンク・選択欄の高さ (推奨: `2.875rem` = 46px) |
 
 これら以外のフィールドを追加するのは自由 (`--color-accent-strong` 等)。`mergeConfig` は未知の CSS 変数を読み書きしない。
 
@@ -139,7 +141,7 @@ body.light-mode { /* 日中用カラー上書き */ }
 - `profile.links[].type` は `github` / `x` / `qiita` / `linkedin` / `email` のいずれか。GitHub は必須 (`fetchRepos` がユーザー名を取り出すため)
 - `geo.tz` は IANA タイムゾーン (例: `Asia/Tokyo`)。`SunTime.date` キーの生成基準
 - `hierarchy.children[].leaves[].aliases` は URL `?target=` で受け取る別名 (大文字小文字区別あり)
-- `repoOverrides[fullName]` は GitHub の `language` から自動推定したタグと **union** される
+- `repoOverrides[fullName]` は、GitHub の topics から `topicTags` で付いたタグと **union** される
 - 未知フィールド (`_note` 等) は `mergeConfig` で無視されるのでメタ情報を追記可能
 
 ---
@@ -189,7 +191,7 @@ jobs:
 
 | 日付 | 変更 | 影響範囲 |
 |---|---|---|
-| — | (まだ無し) | — |
+| 2026-12-24 | `card.css` が、名刺を包む `.card-stage__main` と `--tap` を前提にする。`card-filter.ts` が `lang.ts` を読む | 移植済みのサイトで CSS・スクリプトを差し替えるとき |
 
 ---
 
@@ -197,7 +199,7 @@ jobs:
 
 以下は本ガイドの範囲外。気になる場合は本リポジトリの実装 (`docs/spec/design.md`) を参照されたい。
 
-- フレームワーク (Astro 5) 非依存な抽出パッケージ化
+- フレームワーク (Astro 7) 非依存な抽出パッケージ化
 - 完全なクイックスタート CLI (`create-business-card` 等)
 - 各種フォントウェイトのプリセット切替
 - 多言語 (i18n) 対応

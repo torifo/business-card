@@ -19,7 +19,7 @@ test.describe("prefers-reduced-motion (NFR Accessibility)", () => {
     );
     expect(isNoRotation(cardTransformBefore)).toBe(true);
 
-    await page.getByRole("tab", { name: "Back" }).click();
+    await page.getByRole("tab", { name: "裏面" }).click();
     await expect(page.locator("#card")).toHaveClass(/is-flipped/);
 
     // 反映後も rotation は掛からない (回転無効化、クロスフェードに置換)
@@ -31,5 +31,19 @@ test.describe("prefers-reduced-motion (NFR Accessibility)", () => {
     // 裏面の opacity が 1 になる (クロスフェード適用)。
     // transition (300ms) があるので Playwright の polling 比較で待つ。
     await expect(page.locator("#card-face-back")).toHaveCSS("opacity", "1");
+  });
+
+  // 全画面ではタブを隠すので、回転を止めていても 2 連続タップで裏返せること
+  test("double-tap still flips the card", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    const box = await page.locator(".card-front__avatar").boundingBox();
+    if (!box) throw new Error("avatar not measurable");
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.touchscreen.tap(x, y);
+    await page.waitForTimeout(120);
+    await page.touchscreen.tap(x, y);
+    await expect(page.locator("#card")).toHaveClass(/is-flipped/);
   });
 });

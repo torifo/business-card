@@ -64,25 +64,28 @@ const qrSvg = await QRCode.toString(cardUrl, {
 const pageTitle = `Digital Business Card — ${cardData.profile.name} (${cardData.profile.nameEn})`;
 ---
 
-<Layout title={pageTitle} description={cardData.profile.tagline}>
-  <main class="card-stage">
+<Layout title={pageTitle} description={cardData.profile.tagline} url={cardUrl}>
+  <div class="card-stage">
     <div class="card-stage__nav">
       <TabSwitcher initialFace="front" />
       <LanguageToggle />
       <FullscreenToggle />
     </div>
 
-    <div class="card" id="card">
-      <article class="card-face card-face--front" id="card-face-front" role="tabpanel">
-        <CardFront profile={cardData.profile} qrSvg={qrSvg} />
-      </article>
-      <article class="card-face card-face--back" id="card-face-back" role="tabpanel" aria-hidden="true" inert>
-        <CardBack hierarchy={cardData.hierarchy} repos={cardData.repos} />
-      </article>
-    </div>
-  </main>
+    <main class="card-stage__main" id="main">
+      <div class="card" id="card">
+        <article class="card-face card-face--front" id="card-face-front" role="tabpanel" aria-labelledby="tab-front">
+          <CardFront profile={cardData.profile} qrSvg={qrSvg} />
+        </article>
+        <article class="card-face card-face--back" id="card-face-back" role="tabpanel" aria-labelledby="tab-back" aria-hidden="true" inert>
+          <CardBack hierarchy={cardData.hierarchy} repos={cardData.repos} />
+        </article>
+      </div>
+    </main>
+  </div>
 
-  <script id="card-data" type="application/json" set:html={JSON.stringify(cardData)} is:inline />
+  {/* リポジトリの説明に </script> があっても、ここで閉じないようにする */}
+  <script id="card-data" type="application/json" set:html={JSON.stringify(cardData).replaceAll("<", "\\u003c")} is:inline />
 </Layout>
 
 <!-- カードのレイアウトとフリップは src/styles/card.css にまとめている。 -->

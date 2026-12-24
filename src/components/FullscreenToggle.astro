@@ -5,6 +5,7 @@
  * .is-fullscreen クラスで viewport いっぱいの CSS 全画面にフォールバック。
  *
  * 配置は LanguageToggle と同じく card-stage__nav 内 (タブの右隣)。
+ * 全画面のあいだは画面の右上に残り、押すと戻る (card.css)。
  * data-no-drag で card-3d.ts のドラッグ起動を抑止する。
  */
 ---
@@ -12,11 +13,12 @@
 <button
   class="fullscreen-toggle"
   type="button"
+  aria-label="全画面で見る"
+  data-label-en="Fullscreen"
+  aria-pressed="false"
   data-no-drag
   data-fullscreen-toggle
 >
-  <span class="visually-hidden i18n-ja">全画面名刺の切替</span>
-  <span class="visually-hidden i18n-en">Toggle fullscreen card</span>
   <svg
     class="fullscreen-toggle__icon fullscreen-toggle__icon--enter"
     xmlns="http://www.w3.org/2000/svg"
@@ -47,45 +49,32 @@
 
 <style>
   .fullscreen-toggle {
-    width: 1.85rem;
-    height: 1.85rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    background: transparent;
+    width: var(--tap);
+    height: var(--tap);
+    display: grid;
+    place-items: center;
+    background: var(--color-surface);
     color: var(--color-text-muted);
     border: 1px solid var(--color-border);
     border-radius: 999px;
+    font-size: 0.9375rem;
+    font-weight: 600;
     cursor: pointer;
-    transition: color 0.2s ease, border-color 0.2s ease;
   }
 
-  .fullscreen-toggle:hover,
-  .fullscreen-toggle:focus-visible {
+  .fullscreen-toggle:hover {
     color: var(--color-accent);
     border-color: var(--color-accent);
-    outline: none;
   }
 
   .fullscreen-toggle__icon {
-    width: 0.9rem;
-    height: 0.9rem;
-    display: block;
+    width: 1.25rem;
+    height: 1.25rem;
   }
 
-  /* デフォルトは exit アイコンを隠して enter (全画面化) を見せる */
-  .fullscreen-toggle__icon--exit {
+  /* ふだんは全画面にするアイコン、全画面のあいだは戻るアイコンを見せる */
+  [aria-pressed="true"] > .fullscreen-toggle__icon--enter,
+  [aria-pressed="false"] > .fullscreen-toggle__icon--exit {
     display: none;
-  }
-
-  /* 全画面モード中は exit (戻る) アイコンに切替 */
-  :global(.card-stage:fullscreen) .fullscreen-toggle__icon--enter,
-  :global(.card-stage.is-fullscreen) .fullscreen-toggle__icon--enter {
-    display: none;
-  }
-  :global(.card-stage:fullscreen) .fullscreen-toggle__icon--exit,
-  :global(.card-stage.is-fullscreen) .fullscreen-toggle__icon--exit {
-    display: block;
   }
 </style>

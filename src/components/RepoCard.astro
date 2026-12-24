@@ -33,7 +33,7 @@ const tagAttr = repo.tags.join(",");
 
   {
     repo.tags.length > 0 && (
-      <ul class="repo-card__tags" aria-label="タグ">
+      <ul class="repo-card__tags" aria-label="タグ" data-label-en="Tags">
         {repo.tags.map((tag) => (
           <li class="repo-card__tag">{tag}</li>
         ))}
@@ -46,21 +46,25 @@ const tagAttr = repo.tags.join(",");
     href={repo.url}
     target="_blank"
     rel="noopener noreferrer"
-    aria-label={`${repo.name} を GitHub で開く`}
   >
-    → {repo.url.replace(/^https?:\/\//, "")}
+    <span aria-hidden="true">→</span>
+    {repo.url.replace(/^https?:\/\//, "")}
   </a>
 </article>
 
 <style>
   .repo-card {
+    height: 100%;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;
-    padding: 0.875rem 1rem;
+    padding: 0.875rem 1rem 0.25rem;
     background: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
+    /* 説明に長い英単語や URL が入っても、カードの外へ出さない */
+    overflow-wrap: anywhere;
     transition: opacity 300ms ease, transform 300ms ease;
   }
 
@@ -69,14 +73,13 @@ const tagAttr = repo.tags.join(",");
     font-weight: 700;
     color: var(--color-text);
     margin: 0;
-    word-break: break-word;
   }
 
   .repo-card__description {
-    font-size: 0.85rem;
+    font-size: 0.9375rem;
     color: var(--color-text-muted);
     margin: 0;
-    line-height: 1.5;
+    line-height: 1.6;
   }
 
   .repo-card__tags {
@@ -89,23 +92,29 @@ const tagAttr = repo.tags.join(",");
   }
 
   .repo-card__tag {
-    font-size: 0.7rem;
-    padding: 0.125rem 0.5rem;
+    font-size: 0.8125rem;
+    padding: 0.125rem 0.625rem;
     border-radius: 999px;
-    background: rgba(0, 0, 0, 0.15);
+    background: var(--color-surface);
     color: var(--color-accent);
     border: 1px solid var(--color-border);
   }
 
   .repo-card__link {
-    font-size: 0.75rem;
+    /* 横に並んだカードで説明の長さが違っても、リンクは下端でそろえる */
+    margin-top: auto;
+    /* 押せるのは文字の所だけにして、右の空きは名刺を裏返す横の払いに残す */
+    align-self: flex-start;
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: var(--tap);
+    font-size: 0.875rem;
     color: var(--color-text-muted);
     text-decoration: none;
-    word-break: break-all;
   }
 
-  .repo-card__link:hover,
-  .repo-card__link:focus-visible {
+  .repo-card__link:hover {
     color: var(--color-accent);
     text-decoration: underline;
   }

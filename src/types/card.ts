@@ -80,7 +80,7 @@ export interface HierarchyLeaf {
   id: string;
   /** UI 表示名。例: `"Go"`, `"TypeScript"`。 */
   label: string;
-  /** URL パラメータ `?target=` の別名（例: `golang` を `go` に解決）。 */
+  /** URL パラメータ `?target=` の別名（例: 印刷済みの QR に残る、今は無い分類 `go` を `backend` に解決）。 */
   aliases?: string[];
 }
 

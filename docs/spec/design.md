@@ -2,7 +2,7 @@
 
 ## Overview
 
-本リポジトリは **独立した Astro 5 + Tailwind 4 プロジェクト** として、デジタル名刺サイト単体をビルド・デプロイする（ポートフォリオサイト `portorifo.riumu.net` とは別リポジトリ・別デプロイ）。
+本リポジトリは **独立した Astro 7 + Tailwind 4 プロジェクト** として、デジタル名刺サイト単体をビルド・デプロイする（ポートフォリオサイト `portorifo.riumu.net` とは別リポジトリ・別デプロイ）。
 ビルド時に GitHub API からリポジトリ一覧を取得し、`card-config.json` とマージした正規化済みデータを HTML にインライン埋め込みすることで、ランタイムでの外部通信をゼロにする。
 UI は「表（プロフィール固定）／裏（実績動的）」の二面構造とし、タブ操作で CSS 3D フリップを発火、裏面では階層ドロップダウンによる DOM クラス操作のみでフィルタリングを実現する。
 テーマは **日没連動の Auto オンリー**（手動切替 UI なし）を採用し、オフライン要件を満たすため日の出/日没時刻はビルド時に 365 日分計算して埋め込み、ランタイムでの外部 API 呼び出しは行わない。テーマクラス命名（`body.light-mode` / `body.night-mode`）はポートフォリオに整合させる。
@@ -11,7 +11,7 @@ UI は「表（プロフィール固定）／裏（実績動的）」の二面�
 
 | Layer | 技術 | Rationale |
 |---|---|---|
-| Framework | Astro 5 | SSG、Island Architecture、JS フットプリント最小 |
+| Framework | Astro 7 | SSG、Island Architecture、JS フットプリント最小 |
 | Styling | Tailwind 4 (`@tailwindcss/vite`) + セマンティック CSS 変数 | ポートフォリオと同じ Tailwind 4 で値写経が容易。`@theme` でセマンティック層を新規導入 |
 | Client JS | Vanilla TypeScript | 依存ゼロ、< 15KB gzip 目標 |
 | 日没計算 | [`suncalc`](https://github.com/mourner/suncalc)（ビルド時のみ使用、ランタイム未使用） | ライセンス BSD-2、API 不要、純粋計算 |
@@ -275,7 +275,7 @@ interface RepoOverride {
 ```
 ┌─────────────────────────────┐  ← viewport top
 │   ┌───────────────────┐     │
-│   │  [Front] | [Back] │     │  TabSwitcher (sticky top)
+│   │  [Front] | [Back] │     │  TabSwitcher
 │   └───────────────────┘     │
 │                             │
 │   ┌─────────────────────┐   │  ← .card (perspective: 1200px)
@@ -346,7 +346,7 @@ When .is-flipped on .card:
 
 - 3 段の `<select>` を横並び（モバイルでは縦積み）
 - 上位選択が変わると下位を `card-filter.ts` が動的再構築
-- Tag 確定で `repos.filter(r => r.tags.includes(tagId))` 相当を DOM クラスで実現:
+- 選ばれている段まで (カテゴリだけでも) の leaf のどれかを持つ repo に絞る。Tag 確定なら `repos.filter(r => r.tags.includes(tagId))` 相当。DOM クラスで実現:
   - 非対象カード: `.repo-card.is-hidden { opacity: 0; transform: scale(0.95); pointer-events: none; }`
   - transition: `opacity 300ms ease, transform 300ms ease`
 
@@ -383,6 +383,7 @@ When .is-flipped on .card:
   /* Spacing / radius / typography */
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
+  --tap: 2.875rem;               /* 押す場所の高さ (46px) */
   --font-body: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif;
   --font-heading: var(--font-body);
   --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
@@ -679,7 +680,7 @@ QR コードは `qrcode` CLI 等でビルド外でワンショット生成し、
 |---|---|
 | `/` で表面が初期表示 | プロフィール表示・タブ「Front」がアクティブ |
 | タブ「Back」クリック | 600ms 後に裏面が表示、`<select>` が All を選択 |
-| `/?target=go` | 初期裏面、Go タグの repo のみ表示、`location.search === ""` |
+| `/?target=go` など、`public/qr/` にある QR の名前の全部 | 初期裏面、その名前を `id` か `aliases` に持つ Tag の repo のみ表示、`location.search === ""` |
 | `/?target=invalid` | All フォールバック、裏面表示 |
 | 階層ドロップダウン: skill → language → go | 該当 repo のみ表示、他は `.is-hidden` |
 | オフライン（Service Worker 不要） | DevTools で Offline 化後も全操作が動作 |

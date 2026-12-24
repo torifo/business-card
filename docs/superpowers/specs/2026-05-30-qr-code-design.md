@@ -88,6 +88,8 @@ No changes to `src/types/card.ts`, `card-config.json`, or any other file.
 
 Size at the default card width (358px): `13cqi` ≈ 46px. Scales proportionally in fullscreen mode.
 
+Updated 2026-12-24: enlarged to `17cqi` (`22cqi` on phone-width cards), with a 4-module quiet zone, because the original size could only be scanned from very close. The encoded URL is unchanged. Current values live in `CardFront.astro`.
+
 ## Out of Scope
 
 - `?mode=` URL param switching (decided not needed — portfolio link is already a button on the card)

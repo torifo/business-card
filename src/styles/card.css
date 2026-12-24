@@ -1,7 +1,8 @@
 /*
  * 名刺カードのレイアウトと 3D 回転機構 (FR-003 + 自由回転拡張)。
  *
- * - .card-stage は perspective を持つ "シーン"。回転はしない
+ * - .card-stage は画面いっぱいの "シーン"。上にボタンの列、残りの真ん中に名刺を置く
+ * - .card-stage__main が perspective を持つ。回転はしない
  * - .card は preserve-3d で両面を 3D 空間に配置
  * - 回転は CSS 変数 --rot-x / --rot-y で表現し、
  *   tab クリック (snap) と pointer drag の両方が同じ変数を書き換える
@@ -14,28 +15,52 @@
  */
 
 .card-stage {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 1rem;
-  max-width: 480px;
-  margin: 0 auto;
-  perspective: 1200px;
+  /* 名刺の幅: 画面の幅・40rem・(ボタンの列を除いた) 画面の高さ のいちばん小さいもの。
+     低い画面でも 18rem は保ち、足りない分は縦に流す */
+  --card-w: min(100vw - 2rem, 40rem, max(18rem, (100dvh - 6rem) * 91 / 55));
+  /* スマホの裏面の高さ: ボタンの列 (--tap) と上下・間の余白 (0.75rem × 3) を除いた残り全部 */
+  --back-h: calc(100dvh - var(--tap) - 2.25rem);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  justify-items: center;
+  gap: 0.75rem;
+  min-height: 100dvh;
+  padding: 0.75rem 1rem;
+  box-sizing: border-box;
+  /* 回っている途中、手前に来た端が遠近で画面より大きくなっても、頁が動かないようにする */
+  overflow: clip;
 }
 
-/* TabSwitcher と LanguageToggle を横並びで隣接配置 */
 .card-stage__nav {
+  /* 回っている名刺の角がボタンにかぶっても、いつでも押せるように手前に出す */
+  position: relative;
+  z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  margin-bottom: 0.25rem;
+}
+
+.card-stage__main {
+  align-self: center;
+  /* 名刺が大きくなっても、回したときの奥行きの見え方を変えない */
+  perspective: max(1200px, var(--card-w) * 2.7);
+}
+
+/* 広い画面では、ボタンの列と名刺をひとまとまりにして画面の真ん中に置く */
+@media (min-width: 40rem) {
+  .card-stage {
+    grid-template-rows: auto auto;
+    align-content: center;
+    gap: 1.25rem;
+  }
 }
 
 .card {
   --rot-x: 0deg;
   --rot-y: 0deg;
-  width: 100%;
+  width: var(--card-w);
   position: relative;
   aspect-ratio: 91 / 55;
   transform-style: preserve-3d;
@@ -44,12 +69,14 @@
   transition: transform 600ms cubic-bezier(0.4, 0, 0.2, 1);
   will-change: transform;
   cursor: grab;
-  touch-action: none; /* ブラウザのスクロールやピンチを抑制し、pointer event をカードが拾う */
+  touch-action: pinch-zoom; /* 1 本指の動きはカードが拾い、2 本指の拡大はブラウザに任せる */
 }
 
 .card.is-dragging {
   transition: none;
   cursor: grabbing;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .card-face {
@@ -75,46 +102,50 @@
   width: 100%;
   height: 100%;
   overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
   border-radius: inherit;
+  /* 縦の指は一覧のスクロール、横の指は裏返し (card-3d.ts) に使う */
+  touch-action: pan-y pinch-zoom;
+}
+
+/* スマホの裏面は、名刺の高さのままだと作品が 1 件も入りきらないので、画面の残りいっぱいに
+   伸ばす。表と裏が入れ替わるのは真横を向いた瞬間なので、高さの違いは目に付かない */
+@media (max-width: 39.99rem) {
+  .card-face--back {
+    inset: 50% 0 auto;
+    height: max(100%, var(--back-h));
+    translate: 0 -50%;
+  }
 }
 
 /*
  * 全画面名刺モード: FullscreenToggle のクリックで card-stage を viewport
  * いっぱいに広げる。Fullscreen API 対応ブラウザでは :fullscreen 擬似クラスで、
  * 非対応では JS が付与する .is-fullscreen クラスで同じ見た目になる。
+ *
+ * 名刺だけを見せたいので TabSwitcher と LanguageToggle は隠し、退出用の
+ * FullscreenToggle だけを右上に残す (裏返しは double-tap / ドラッグ / 矢印キー)。
  */
-.card-stage:fullscreen,
-.card-stage.is-fullscreen {
-  max-width: none;
-  width: 100vw;
-  width: 100dvw;
-  height: 100vh;
-  height: 100dvh;
-  padding: 0.75rem 1rem;
-  justify-content: center;
-  gap: 0.5rem;
+.card-stage:is(:fullscreen, .is-fullscreen) {
+  /* 91:55 のまま最大化。右上のボタンの分 (3.875rem) は、上下か左右の、名刺が大きくなるほうで空ける */
+  --card-w: min(
+    100vw - 2rem,
+    max(18rem, (100dvh - 7.75rem) * 91 / 55, min(100vw - 7.75rem, (100dvh - 2rem) * 91 / 55))
+  );
+  --back-h: calc(100dvh - 7.75rem);
+  position: fixed;
+  inset: 0;
+  grid-template-rows: 1fr;
+  padding: 0;
   background: var(--color-bg);
-  box-sizing: border-box;
 }
 
-.card-stage:fullscreen .card,
-.card-stage.is-fullscreen .card {
-  /* 91:55 を保ったまま、ビューポート幅・高さの小さい方に合わせて最大化 */
-  width: min(calc(100vw - 2rem), calc((100vh - 60px) * 91 / 55));
-  width: min(calc(100dvw - 2rem), calc((100dvh - 60px) * 91 / 55));
+.card-stage:is(:fullscreen, .is-fullscreen) .card-stage__nav {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
 }
 
-/*
- * 全画面時は名刺だけを見せたいので TabSwitcher と LanguageToggle は隠す。
- * FullscreenToggle (退出用) のみ残す。
- * - フリップは double-tap / ドラッグでも操作可
- * - 退出は本ボタン または ESC
- */
-.card-stage:fullscreen .tab-switcher,
-.card-stage.is-fullscreen .tab-switcher,
-.card-stage:fullscreen .lang-toggle,
-.card-stage.is-fullscreen .lang-toggle {
+.card-stage:is(:fullscreen, .is-fullscreen) :is(.tab-switcher, .lang-toggle) {
   display: none;
 }
 

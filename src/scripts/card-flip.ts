@@ -1,7 +1,9 @@
 /**
- * カードのタブクリックで表/裏に snap する (Task 6.3 / FR-003)。
+ * カードのタブクリックと左右の矢印キーで表/裏に snap する (Task 6.3 / FR-003)。
  *
  * - [data-face="front" | "back"] ボタンのクリックを購読
+ * - 矢印キーは card-stage 全体で受ける。全画面ではタブを隠しているので、
+ *   戻るボタンを選んだままでも裏返せるようにするため
  * - CSS 変数 --rot-x / --rot-y を書き換え、card.css の transition で
  *   600ms かけて目標値まで補間する
  * - .is-flipped クラスはトランスフォーム値ではなく "状態ラベル" として保持し、
@@ -82,3 +84,13 @@ for (const tab of tabs) {
     flipTo(targetFace);
   });
 }
+
+document.querySelector(".card-stage")?.addEventListener("keydown", (e) => {
+  const { key, target } = e as KeyboardEvent;
+  if (key !== "ArrowLeft" && key !== "ArrowRight") return;
+  if (!(target instanceof HTMLElement) || target.closest("#card")) return;
+  e.preventDefault();
+  const next = document.querySelector<HTMLElement>("[data-face]:not(.is-active)");
+  next?.click();
+  if (target.dataset.face) next?.focus();
+});

@@ -10,6 +10,9 @@
  */
 
 :root {
+  /* 選択欄の一覧やスクロールバーなど、ブラウザが描く部分も同じ明るさにそろえる */
+  color-scheme: dark;
+
   /* Colors (default = night-mode) */
   --color-bg: #0f0f23;
   --color-bg-grad: linear-gradient(135deg, #0f0f23, #1a1a2e, #16213e);
@@ -24,6 +27,9 @@
   --radius-md: 0.5rem;
   --radius-lg: 0.75rem;
 
+  /* 押す場所の高さ (46px)。押したときに少し縮んでも 44px を割らない */
+  --tap: 2.875rem;
+
   /* Typography (フォント整合は対象外。システムフォント優先) */
   --font-body: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", sans-serif;
   --font-heading: var(--font-body);
@@ -37,6 +43,7 @@
 
 /* light-mode: ポートフォリオの本番カラーを写経 */
 body.light-mode {
+  color-scheme: light;
   --color-bg: #cbd5e1;
   --color-bg-grad: linear-gradient(135deg, #cbd5e1, #94a3b8, #64748b);
   --color-text: #1f2937;
@@ -53,4 +60,5 @@ body {
   font-family: var(--font-body);
   transition: var(--transition-theme);
   min-height: 100vh;
+  min-height: 100dvh;
 }

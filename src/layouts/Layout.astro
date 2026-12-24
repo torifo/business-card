@@ -4,9 +4,11 @@ import "../styles/global.css";
 interface Props {
   title: string;
   description?: string;
+  /** 公開先の URL。共有画像 (public/og.jpg) の絶対 URL もここから作る */
+  url: string;
 }
 
-const { title, description = "デジタル名刺" } = Astro.props;
+const { title, description = "デジタル名刺", url } = Astro.props;
 ---
 
 <!doctype html>
@@ -16,6 +18,14 @@ const { title, description = "デジタル名刺" } = Astro.props;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
+    {/* 値は夜の --color-bg。昼は theme.ts が今のテーマの色に書き換える */}
+    <meta name="theme-color" content="#0f0f23" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={new URL("/og.jpg", url).href} />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" type="image/png" href="/favicon.png" />
     <title>{title}</title>
     <script>
@@ -34,6 +44,10 @@ const { title, description = "デジタル名刺" } = Astro.props;
     </script>
   </head>
   <body>
+    <a class="skip-link" href="#main">
+      <span class="i18n-ja">本文へ</span>
+      <span class="i18n-en">Skip to card</span>
+    </a>
     <slot />
   </body>
 </html>
