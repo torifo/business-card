@@ -8,7 +8,7 @@
 </p>
 <!-- tech-stack:end -->
 
-物理カード不要のデジタル名刺サイト。Astro 5 + Tailwind 4 で構築する独立 SSG として、ポートフォリオ (`portorifo.riumu.net`) のデザインシステムと整合させた見た目で動作する。本番: <https://business-card.riumu.net>
+物理カード不要のデジタル名刺サイト。Astro + Tailwind 4 で構築する独立 SSG として、ポートフォリオ (`portorifo.riumu.net`) のデザインシステムと整合させた見た目で動作する。本番: <https://business-card.riumu.net>
 
 QR から相手の興味に合わせた tag で初期出し分けし、対面でも階層ドロップダウンでリアルタイムに作品を絞り込める。ビルド時に GitHub API + 日没/日の出データを取り込み、ランタイムでは外部通信ゼロで動作する。
 
@@ -52,7 +52,7 @@ QR から相手の興味に合わせた tag で初期出し分けし、対面で
 
 ## Tech Stack
 
-- [Astro 5](https://astro.build/) (SSG, Island Architecture)
+- [Astro](https://astro.build/) (SSG, Island Architecture)
 - [Tailwind 4](https://tailwindcss.com/) (`@tailwindcss/vite`)
 - TypeScript strict
 - [SunCalc](https://github.com/mourner/suncalc) (ビルド時の日の出/日没計算)
