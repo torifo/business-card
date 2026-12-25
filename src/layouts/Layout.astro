@@ -16,6 +16,8 @@ const { title, description = "デジタル名刺", url } = Astro.props;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    {/* 検索結果には出さない。QR とリンクから開く頁 */}
+    <meta name="robots" content="noindex" />
     <meta name="description" content={description} />
     <meta name="generator" content={Astro.generator} />
     {/* 値は夜の --color-bg。昼は theme.ts が今のテーマの色に書き換える */}
